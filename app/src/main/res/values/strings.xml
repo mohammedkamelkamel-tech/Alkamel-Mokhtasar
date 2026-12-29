@@ -117,4 +117,93 @@
     <string name="backup_error_io">تعذّرت قراءة الملف المختار. تأكد من صلاحية الوصول للملف.</string>
     <string name="backup_import_merge_success">تم دمج %1$d موقع جديد بنجاح (تخطي %2$d مكرر).</string>
     <string name="backup_import_replace_success">تم استبدال الخزنة واستعادة %1$d موقع بنجاح.</string>
+
+    <!-- App Lock & Biometric Security -->
+    <string name="settings_section_lock">القفل والحماية</string>
+    <string name="settings_lock_enable_title">تفعيل قفل التطبيق</string>
+    <string name="settings_lock_enabled_desc">الخزنة محمية بكلمة مرور أو رمز PIN محلي مشفّر.</string>
+    <string name="settings_lock_disabled_desc">احمِ تطبيقك وبيانات دخولك بكلمة مرور أو رمز PIN وبصمة الإصبع.</string>
+    <string name="settings_lock_mode_title">توقيت طلب القفل</string>
+    <string name="settings_lock_mode_app_launch">عند فتح التطبيق</string>
+    <string name="settings_lock_mode_app_launch_desc">يطلب فتح القفل فور تشغيل التطبيق لحماية جميع الشاشات.</string>
+    <string name="settings_lock_mode_credentials_only">عند عرض بيانات الدخول فقط</string>
+    <string name="settings_lock_mode_credentials_only_desc">تُفتح الروابط فوراً، ويُطلب القفل فقط عند معاينة أو تعديل بيانات الدخول.</string>
+    <string name="settings_biometric_title">فتح القفل بالبصمة</string>
+    <string name="settings_biometric_available_desc">تفعيل المصادقة التلقائية ببصمة الإصبع أو الوجه عند ظهور شاشة القفل.</string>
+    <string name="settings_biometric_unavailable_desc">الجهاز لا يدعم البصمة أو لم يتم تسجيل بصمة في إعدادات النظام.</string>
+    <string name="settings_change_password_title">تغيير كلمة المرور / رمز PIN</string>
+    <string name="settings_change_password_desc">تحديث كلمة مرور القفل المحلية مع الاحتفاظ بجميع بياناتك.</string>
+    <string name="settings_lock_now_title">قفل التطبيق الآن</string>
+    <string name="settings_lock_now_desc">إغلاق الجلسة الحالية فوراً والعودة إلى شاشة القفل.</string>
+
+    <!-- Lock Screen -->
+    <string name="lock_screen_title">خزنة الكامل-مختصر مقفلة</string>
+    <string name="lock_screen_subtitle">أدخل كلمة المرور أو رمز الـ PIN للمتابعة بأمان</string>
+    <string name="lock_credentials_subtitle">التحقق مطلوب لعرض بيانات الدخول المشفّرة</string>
+    <string name="lock_password_label">كلمة المرور أو رمز PIN</string>
+    <string name="lock_unlock_button">فتح القفل</string>
+    <string name="lock_biometric_button">فتح بالبصمة</string>
+    <string name="lock_forgot_password">نسيت كلمة المرور؟</string>
+    <string name="lock_error_empty">يرجى إدخال كلمة المرور أو رمز PIN.</string>
+    <string name="lock_error_wrong">كلمة المرور غير صحيحة. حاول مرة أخرى.</string>
+    <string name="lock_error_cooldown">محاولات خاطئة متكررة. انتظر %1$d ثانية أو استخدم الاسترجاع المحلي.</string>
+    <string name="lock_cancel_button">إلغاء</string>
+
+    <!-- BiometricPrompt -->
+    <string name="biometric_prompt_title">فتح خزنة الكامل-مختصر</string>
+    <string name="biometric_prompt_subtitle">استخدم البصمة للوصول السريع والآمن إلى بياناتك</string>
+    <string name="biometric_prompt_negative">استخدام كلمة المرور</string>
+
+    <!-- Setup Lock & Recovery Dialogs -->
+    <string name="setup_lock_title">إعداد قفل التطبيق والاسترجاع المحلي</string>
+    <string name="setup_lock_step1_subtitle">اختر كلمة مرور أو رمز PIN (4 أحرف/أرقام على الأقل) لحماية التطبيق.</string>
+    <string name="setup_lock_new_password">كلمة المرور أو رمز PIN الجديد</string>
+    <string name="setup_lock_confirm_password">تأكيد كلمة المرور أو رمز PIN</string>
+    <string name="setup_lock_current_password">كلمة المرور الحالية</string>
+    <string name="setup_lock_recovery_header">وسيلة الاسترجاع المحلية (بدون إنترنت)</string>
+    <string name="setup_lock_recovery_desc">تُمكّنك من إعادة تعيين كلمة المرور إذا نسيتها دون فقدان أي موقع أو بيانات.</string>
+    <string name="recovery_method_question">سؤال أمان وإجابة سرية</string>
+    <string name="recovery_method_code">مفتاح استرجاع احتياطي</string>
+    <string name="recovery_question_label">سؤال الأمان</string>
+    <string name="recovery_question_placeholder">مثال: ما اسم مدينتك الأولى أو مدرستك؟</string>
+    <string name="recovery_answer_label">الإجابة السرية</string>
+    <string name="recovery_answer_placeholder">تُحفظ مشفّرة محلياً ولا تغادر جهازك</string>
+    <string name="recovery_code_banner_title">مفتاح الاسترجاع الاحتياطي (يُعرض مرة واحدة)</string>
+    <string name="recovery_code_banner_desc">انسخ هذا الرمز واحفظه في مكان آمن خارج التطبيق. لن يُعرض مجدداً بعد الحفظ.</string>
+    <string name="recovery_code_copy_button">نسخ مفتاح الاسترجاع</string>
+    <string name="recovery_code_copied">تم نسخ مفتاح الاسترجاع</string>
+    <string name="recovery_code_saved_checkbox">لقد حفظت مفتاح الاسترجاع في مكان آمن</string>
+    <string name="setup_lock_confirm_button">تفعيل القفل</string>
+    <string name="change_password_title">تغيير كلمة مرور القفل</string>
+    <string name="change_password_confirm_button">حفظ كلمة المرور الجديدة</string>
+    <string name="disable_lock_title">إيقاف قفل التطبيق</string>
+    <string name="disable_lock_subtitle">أدخل كلمة المرور الحالية لتأكيد إيقاف القفل.</string>
+    <string name="disable_lock_confirm_button">إيقاف القفل</string>
+
+    <!-- Validation & Feedback Messages -->
+    <string name="lock_error_pin_short">يجب أن تكون كلمة المرور 4 أحرف أو أرقام على الأقل.</string>
+    <string name="lock_error_pin_mismatch">كلمتا المرور غير متطابقتين.</string>
+    <string name="lock_error_question_required">يرجى كتابة سؤال الأمان والإجابة السرية.</string>
+    <string name="lock_error_code_ack_required">يرجى تأكيد حفظك لمفتاح الاسترجاع قبل المتابعة.</string>
+    <string name="lock_enabled_success">تم تفعيل قفل التطبيق وإعداد الاسترجاع المحلي بنجاح.</string>
+    <string name="lock_disabled_success">تم إيقاف قفل التطبيق.</string>
+    <string name="lock_password_changed_success">تم تغيير كلمة المرور بنجاح.</string>
+
+    <!-- Offline Recovery Flow -->
+    <string name="recovery_dialog_title">استرجاع كلمة المرور محلياً</string>
+    <string name="recovery_question_prompt_label">أجب عن سؤال الأمان الخاص بك:</string>
+    <string name="recovery_code_prompt_label">أدخل مفتاح الاسترجاع الاحتياطي (Recovery Code):</string>
+    <string name="recovery_code_input_placeholder">XXXX-XXXX-XXXX-XXXX</string>
+    <string name="recovery_verify_button">تحقق</string>
+    <string name="recovery_reset_title">تعيين كلمة مرور جديدة</string>
+    <string name="recovery_reset_subtitle">تم التحقق بنجاح! أدخل كلمة المرور الجديدة دون فقدان أي بيانات محفوظة.</string>
+    <string name="recovery_reset_confirm">حفظ وفتح التطبيق</string>
+    <string name="recovery_error_invalid_answer">الإجابة غير صحيحة. تأكد وحاول مجدداً.</string>
+    <string name="recovery_error_invalid_code">مفتاح الاسترجاع غير صحيح.</string>
+    <string name="recovery_success_message">تمت إعادة تعيين كلمة المرور وفتح الخزنة بنجاح.</string>
+
+    <!-- Preset Security Questions -->
+    <string name="preset_q1">ما اسم أول مدرسة التحقت بها؟</string>
+    <string name="preset_q2">ما اسم مدينتك المفضلة؟</string>
+    <string name="preset_q3">ما اسم صديق طفولتك الأقرب؟</string>
 </resources>

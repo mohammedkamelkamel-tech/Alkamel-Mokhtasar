@@ -35,8 +35,11 @@ import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.EnhancedEncryption
 import androidx.compose.material.icons.filled.Error
+import androidx.compose.material.icons.filled.Fingerprint
 import androidx.compose.material.icons.filled.Key
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.OpenInBrowser
+import androidx.compose.material.icons.filled.Password
 import androidx.compose.material.icons.filled.Upload
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
@@ -87,6 +90,8 @@ import com.example.R
 import com.example.backup.BackupErrorReason
 import com.example.backup.BackupManager
 import com.example.data.repository.RestoreMode
+import com.example.security.BiometricAuthHelper
+import com.example.security.LockScope
 import com.example.ui.theme.MediumPurpleButton
 import com.example.ui.theme.VaultEmerald
 
@@ -95,11 +100,18 @@ import com.example.ui.theme.VaultEmerald
 fun SettingsScreen(
     viewModel: SettingsViewModel,
     onNavigateBack: () -> Unit,
+    onLockAppNow: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val colorScheme = MaterialTheme.colorScheme
+    val biometricAvailable = remember(context) { BiometricAuthHelper.isBiometricAvailable(context) }
+
+    var showSetupLockDialog by remember { mutableStateOf(false) }
+    var generatedCodeForSetup by remember { mutableStateOf("") }
+    var showChangePasswordDialog by remember { mutableStateOf(false) }
+    var showDisableLockDialog by remember { mutableStateOf(false) }
 
     var showExportDialog by remember { mutableStateOf(false) }
     var pendingExportPassword by remember { mutableStateOf<String?>(null) }
@@ -221,82 +233,153 @@ fun SettingsScreen(
                             }
                         } else {
                             uiState.feedback?.let { feedback ->
-                                BackupFeedbackBanner(feedback = feedback)
+                                SettingsFeedbackBanner(feedback = feedback)
                             }
                         }
                     }
                 }
 
-                // Section 1: Browser Preference (External Browser vs Internal Custom Tabs)
+                // Section 1: App Lock & Biometric Security
+                item(key = "lock_section") {
+                    SectionLabel(text = stringResource(R.string.settings_section_lock))
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        // Enable / Disable App Lock
+                        SettingsToggleCard(
+                            icon = Icons.Filled.Lock,
+                            iconTint = colorScheme.primary,
+                            title = stringResource(R.string.settings_lock_enable_title),
+                            description = stringResource(
+                                if (uiState.lockConfig.isEnabled) {
+                                    R.string.settings_lock_enabled_desc
+                                } else {
+                                    R.string.settings_lock_disabled_desc
+                                }
+                            ),
+                            checked = uiState.lockConfig.isEnabled,
+                            enabled = true,
+                            switchTestTag = "app_lock_enable_switch",
+                            onCheckedChange = { shouldEnable ->
+                                viewModel.clearFeedback()
+                                if (shouldEnable) {
+                                    generatedCodeForSetup = viewModel.generateRecoveryCode()
+                                    showSetupLockDialog = true
+                                } else {
+                                    showDisableLockDialog = true
+                                }
+                            },
+                        )
+
+                        if (uiState.lockConfig.isEnabled) {
+                            // Lock Scope Selector
+                            Card(
+                                shape = MaterialTheme.shapes.medium,
+                                colors = CardDefaults.cardColors(containerColor = colorScheme.surfaceContainer),
+                                border = BorderStroke(1.dp, colorScheme.outline.copy(alpha = 0.6f)),
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(14.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.settings_lock_mode_title),
+                                        style = MaterialTheme.typography.titleMedium,
+                                        color = colorScheme.onSurface,
+                                    )
+                                    RestoreModeOptionCard(
+                                        title = stringResource(R.string.settings_lock_mode_app_launch),
+                                        description = stringResource(R.string.settings_lock_mode_app_launch_desc),
+                                        selected = uiState.lockConfig.lockScope == LockScope.ON_APP_LAUNCH,
+                                        isDestructive = false,
+                                        enabled = true,
+                                        testTag = "lock_mode_app_launch",
+                                        onClick = { viewModel.setLockScope(LockScope.ON_APP_LAUNCH) },
+                                    )
+                                    RestoreModeOptionCard(
+                                        title = stringResource(R.string.settings_lock_mode_credentials_only),
+                                        description = stringResource(R.string.settings_lock_mode_credentials_only_desc),
+                                        selected = uiState.lockConfig.lockScope == LockScope.CREDENTIALS_ONLY,
+                                        isDestructive = false,
+                                        enabled = true,
+                                        testTag = "lock_mode_credentials_only",
+                                        onClick = { viewModel.setLockScope(LockScope.CREDENTIALS_ONLY) },
+                                    )
+                                }
+                            }
+
+                            // Biometric Toggle
+                            SettingsToggleCard(
+                                icon = Icons.Filled.Fingerprint,
+                                iconTint = colorScheme.secondary,
+                                title = stringResource(R.string.settings_biometric_title),
+                                description = stringResource(
+                                    if (biometricAvailable) {
+                                        R.string.settings_biometric_available_desc
+                                    } else {
+                                        R.string.settings_biometric_unavailable_desc
+                                    }
+                                ),
+                                checked = uiState.lockConfig.biometricEnabled && biometricAvailable,
+                                enabled = biometricAvailable,
+                                switchTestTag = "biometric_enable_switch",
+                                onCheckedChange = viewModel::setBiometricEnabled,
+                            )
+
+                            // Change Password Action
+                            SettingsActionCard(
+                                icon = Icons.Filled.Password,
+                                iconTint = colorScheme.primary,
+                                title = stringResource(R.string.settings_change_password_title),
+                                description = stringResource(R.string.settings_change_password_desc),
+                                enabled = true,
+                                testTag = "change_lock_password_card",
+                                onClick = {
+                                    viewModel.clearFeedback()
+                                    showChangePasswordDialog = true
+                                },
+                            )
+
+                            // Lock Now button (when app-launch mode is active)
+                            if (uiState.lockConfig.lockScope == LockScope.ON_APP_LAUNCH) {
+                                SettingsActionCard(
+                                    icon = Icons.Filled.Lock,
+                                    iconTint = colorScheme.tertiary,
+                                    title = stringResource(R.string.settings_lock_now_title),
+                                    description = stringResource(R.string.settings_lock_now_desc),
+                                    enabled = true,
+                                    testTag = "lock_now_card",
+                                    onClick = onLockAppNow,
+                                )
+                            }
+                        }
+                    }
+                }
+
+                // Section 2: Browser Preference (External Browser vs Internal Custom Tabs)
                 item(key = "browser_section") {
                     SectionLabel(text = stringResource(R.string.settings_section_browser))
                     Spacer(modifier = Modifier.height(8.dp))
-                    Card(
-                        shape = MaterialTheme.shapes.medium,
-                        colors = CardDefaults.cardColors(containerColor = colorScheme.surfaceContainer),
-                        border = BorderStroke(1.dp, colorScheme.outline.copy(alpha = 0.6f)),
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 14.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(44.dp)
-                                    .clip(RoundedCornerShape(13.dp))
-                                    .background(colorScheme.primaryContainer),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Filled.OpenInBrowser,
-                                    contentDescription = null,
-                                    tint = colorScheme.secondary,
-                                    modifier = Modifier.size(22.dp),
-                                )
+                    SettingsToggleCard(
+                        icon = Icons.Filled.OpenInBrowser,
+                        iconTint = colorScheme.secondary,
+                        title = stringResource(R.string.settings_custom_tabs_title),
+                        description = stringResource(
+                            if (uiState.useCustomTabs) {
+                                R.string.settings_custom_tabs_enabled_desc
+                            } else {
+                                R.string.settings_custom_tabs_disabled_desc
                             }
-
-                            Column(
-                                modifier = Modifier.weight(1f),
-                                verticalArrangement = Arrangement.spacedBy(4.dp),
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.settings_custom_tabs_title),
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = colorScheme.onSurface,
-                                )
-                                Text(
-                                    text = stringResource(
-                                        if (uiState.useCustomTabs) {
-                                            R.string.settings_custom_tabs_enabled_desc
-                                        } else {
-                                            R.string.settings_custom_tabs_disabled_desc
-                                        }
-                                    ),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = colorScheme.onSurfaceVariant,
-                                )
-                            }
-
-                            Switch(
-                                checked = uiState.useCustomTabs,
-                                onCheckedChange = viewModel::setUseCustomTabs,
-                                colors = SwitchDefaults.colors(
-                                    checkedThumbColor = colorScheme.onBackground,
-                                    checkedTrackColor = MediumPurpleButton,
-                                    uncheckedThumbColor = colorScheme.onSurfaceVariant,
-                                    uncheckedTrackColor = colorScheme.surfaceContainerHigh,
-                                ),
-                                modifier = Modifier.testTag("custom_tabs_switch"),
-                            )
-                        }
-                    }
+                        ),
+                        checked = uiState.useCustomTabs,
+                        enabled = true,
+                        switchTestTag = "custom_tabs_switch",
+                        onCheckedChange = viewModel::setUseCustomTabs,
+                    )
                 }
 
-                // Section 2: Encrypted Backup & Restore (SAF)
+                // Section 3: Encrypted Backup & Restore (SAF)
                 item(key = "backup_section") {
                     SectionLabel(text = stringResource(R.string.settings_section_backup))
                     Spacer(modifier = Modifier.height(8.dp))
@@ -361,7 +444,7 @@ fun SettingsScreen(
                     }
                 }
 
-                // Section 3: Offline Security Guarantee
+                // Section 4: Offline Security Guarantee
                 item(key = "security_info") {
                     SectionLabel(text = stringResource(R.string.settings_section_security))
                     Spacer(modifier = Modifier.height(8.dp))
@@ -409,6 +492,36 @@ fun SettingsScreen(
         }
     }
 
+    if (showSetupLockDialog) {
+        SetupAppLockDialog(
+            generatedRecoveryCode = generatedCodeForSetup,
+            biometricAvailable = biometricAvailable,
+            onDismiss = { showSetupLockDialog = false },
+            onConfirmWithQuestion = { password, scope, bio, question, answer ->
+                showSetupLockDialog = false
+                viewModel.enableLockWithQuestion(password, scope, bio, question, answer)
+            },
+            onConfirmWithCode = { password, scope, bio, code ->
+                showSetupLockDialog = false
+                viewModel.enableLockWithRecoveryCode(password, scope, bio, code)
+            },
+        )
+    }
+
+    if (showChangePasswordDialog) {
+        ChangeLockPasswordDialog(
+            onDismiss = { showChangePasswordDialog = false },
+            onChangePassword = viewModel::changeLockPassword,
+        )
+    }
+
+    if (showDisableLockDialog) {
+        DisableAppLockDialog(
+            onDismiss = { showDisableLockDialog = false },
+            onConfirmDisable = viewModel::disableLock,
+        )
+    }
+
     if (showExportDialog) {
         ExportBackupPasswordDialog(
             onDismiss = { showExportDialog = false },
@@ -423,7 +536,7 @@ fun SettingsScreen(
     pendingImportUri?.let { sourceUri ->
         ImportBackupDialog(
             isProcessing = uiState.isProcessingBackup,
-            errorFeedback = uiState.feedback as? BackupFeedback.Failure,
+            errorFeedback = uiState.feedback as? SettingsFeedback.BackupFailure,
             onDismiss = {
                 if (!uiState.isProcessingBackup) {
                     pendingImportUri = null
@@ -453,6 +566,78 @@ private fun SectionLabel(text: String) {
         style = MaterialTheme.typography.titleMedium,
         color = MaterialTheme.colorScheme.primary,
     )
+}
+
+@Composable
+private fun SettingsToggleCard(
+    icon: ImageVector,
+    iconTint: Color,
+    title: String,
+    description: String,
+    checked: Boolean,
+    enabled: Boolean,
+    switchTestTag: String,
+    onCheckedChange: (Boolean) -> Unit,
+) {
+    val colorScheme = MaterialTheme.colorScheme
+    Card(
+        shape = MaterialTheme.shapes.medium,
+        colors = CardDefaults.cardColors(containerColor = colorScheme.surfaceContainer),
+        border = BorderStroke(1.dp, colorScheme.outline.copy(alpha = 0.6f)),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(RoundedCornerShape(13.dp))
+                    .background(iconTint.copy(alpha = 0.16f)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = iconTint,
+                    modifier = Modifier.size(22.dp),
+                )
+            }
+
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = colorScheme.onSurface,
+                )
+                Text(
+                    text = description,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colorScheme.onSurfaceVariant,
+                )
+            }
+
+            Switch(
+                checked = checked,
+                onCheckedChange = onCheckedChange,
+                enabled = enabled,
+                colors = SwitchDefaults.colors(
+                    checkedThumbColor = colorScheme.onBackground,
+                    checkedTrackColor = MediumPurpleButton,
+                    uncheckedThumbColor = colorScheme.onSurfaceVariant,
+                    uncheckedTrackColor = colorScheme.surfaceContainerHigh,
+                ),
+                modifier = Modifier.testTag(switchTestTag),
+            )
+        }
+    }
 }
 
 @Composable
@@ -518,15 +703,15 @@ private fun SettingsActionCard(
 }
 
 @Composable
-private fun BackupFeedbackBanner(feedback: BackupFeedback) {
+private fun SettingsFeedbackBanner(feedback: SettingsFeedback) {
     val colorScheme = MaterialTheme.colorScheme
-    val isSuccess = feedback !is BackupFeedback.Failure
+    val isSuccess = feedback !is SettingsFeedback.BackupFailure
     val accent = if (isSuccess) VaultEmerald else colorScheme.error
     val message = when (feedback) {
-        is BackupFeedback.ExportSuccess ->
+        is SettingsFeedback.ExportSuccess ->
             stringResource(R.string.backup_export_success, feedback.exportedCount)
 
-        is BackupFeedback.ImportSuccess -> when (feedback.mode) {
+        is SettingsFeedback.ImportSuccess -> when (feedback.mode) {
             RestoreMode.MERGE -> stringResource(
                 R.string.backup_import_merge_success,
                 feedback.importedCount,
@@ -539,7 +724,10 @@ private fun BackupFeedbackBanner(feedback: BackupFeedback) {
             )
         }
 
-        is BackupFeedback.Failure -> backupErrorMessage(feedback.reason)
+        is SettingsFeedback.BackupFailure -> backupErrorMessage(feedback.reason)
+        SettingsFeedback.LockEnabled -> stringResource(R.string.lock_enabled_success)
+        SettingsFeedback.LockDisabled -> stringResource(R.string.lock_disabled_success)
+        SettingsFeedback.PasswordChanged -> stringResource(R.string.lock_password_changed_success)
     }
 
     Surface(
@@ -719,7 +907,7 @@ private fun ExportBackupPasswordDialog(
 @Composable
 private fun ImportBackupDialog(
     isProcessing: Boolean,
-    errorFeedback: BackupFeedback.Failure?,
+    errorFeedback: SettingsFeedback.BackupFailure?,
     onDismiss: () -> Unit,
     onConfirmImport: (password: String, mode: RestoreMode) -> Unit,
 ) {

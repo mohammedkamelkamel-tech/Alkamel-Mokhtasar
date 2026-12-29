@@ -24,8 +24,9 @@
 -keep class java.security.** { *; }
 -keep class android.security.keystore.** { *; }
 
-# 3. AndroidX Browser (Custom Tabs) & DataStore Preferences
+# 3. AndroidX Browser (Custom Tabs), Biometric & DataStore Preferences
 -keep class androidx.browser.customtabs.** { *; }
+-keep class androidx.biometric.** { *; }
 -keep class androidx.datastore.preferences.** { *; }
 
 # 4. Kotlin Metadata, Coroutines & Flow

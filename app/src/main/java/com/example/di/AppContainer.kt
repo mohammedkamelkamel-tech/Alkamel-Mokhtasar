@@ -8,7 +8,9 @@ import com.example.data.preferences.SettingsRepository
 import com.example.data.repository.OfflineSiteRepository
 import com.example.data.repository.SiteRepository
 import com.example.security.AndroidKeystoreCryptoManager
+import com.example.security.AppLockRepository
 import com.example.security.CryptoManager
+import com.example.security.DataStoreAppLockRepository
 
 /**
  * Manual dependency injection container for the offline-first architecture.
@@ -19,6 +21,7 @@ interface AppContainer {
     val siteRepository: SiteRepository
     val settingsRepository: SettingsRepository
     val backupManager: BackupManager
+    val appLockRepository: AppLockRepository
 }
 
 class DefaultAppContainer(context: Context) : AppContainer {
@@ -47,6 +50,13 @@ class DefaultAppContainer(context: Context) : AppContainer {
         BackupManager(
             siteRepository = siteRepository,
             settingsRepository = settingsRepository,
+        )
+    }
+
+    override val appLockRepository: AppLockRepository by lazy {
+        DataStoreAppLockRepository(
+            context = appContext,
+            cryptoManager = cryptoManager,
         )
     }
 }

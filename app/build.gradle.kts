@@ -88,8 +88,7 @@ dependencies {
   // implementation(platform(libs.firebase.bom))
   // implementation(libs.accompanist.permissions)
   implementation(libs.androidx.activity.compose)
-  // Optional Biometric unlock for Phase 2/3:
-  // implementation(libs.androidx.biometric)
+  implementation(libs.androidx.biometric)
   implementation(libs.androidx.browser)
   // implementation(libs.androidx.camera.camera2)
   // implementation(libs.androidx.camera.core)

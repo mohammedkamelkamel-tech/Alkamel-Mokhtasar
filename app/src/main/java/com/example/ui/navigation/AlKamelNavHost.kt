@@ -14,6 +14,7 @@ import com.example.ui.addedit.AddEditSiteScreen
 import com.example.ui.addedit.AddEditSiteViewModel
 import com.example.ui.home.HomeScreen
 import com.example.ui.home.HomeViewModel
+import com.example.ui.lock.AppLockViewModel
 import com.example.ui.settings.SettingsScreen
 import com.example.ui.settings.SettingsViewModel
 
@@ -30,6 +31,7 @@ object AlKamelRoutes {
 @Composable
 fun AlKamelNavHost(
     appContainer: AppContainer,
+    appLockViewModel: AppLockViewModel,
     modifier: Modifier = Modifier,
     navController: NavHostController = rememberNavController(),
 ) {
@@ -47,6 +49,7 @@ fun AlKamelNavHost(
             )
             HomeScreen(
                 viewModel = homeViewModel,
+                appLockViewModel = appLockViewModel,
                 onAddSiteClick = {
                     navController.navigate(AlKamelRoutes.addSiteRoute())
                 },
@@ -92,12 +95,16 @@ fun AlKamelNavHost(
                     settingsRepository = appContainer.settingsRepository,
                     siteRepository = appContainer.siteRepository,
                     backupManager = appContainer.backupManager,
+                    appLockRepository = appContainer.appLockRepository,
                 ),
             )
             SettingsScreen(
                 viewModel = settingsViewModel,
                 onNavigateBack = {
                     navController.popBackStack()
+                },
+                onLockAppNow = {
+                    appLockViewModel.lockAppNow()
                 },
             )
         }

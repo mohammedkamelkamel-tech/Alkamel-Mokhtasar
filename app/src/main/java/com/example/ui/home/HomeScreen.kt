@@ -1,5 +1,6 @@
 package com.example.ui.home
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
@@ -58,8 +59,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -80,6 +83,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.R
 import com.example.data.model.DecryptedSite
+import com.example.security.LockScope
+import com.example.ui.lock.AppLockViewModel
+import com.example.ui.lock.LockScreen
 import com.example.ui.theme.MediumPurpleButton
 import com.example.util.SiteActions
 import kotlinx.coroutines.launch
@@ -87,12 +93,15 @@ import kotlinx.coroutines.launch
 @Composable
 fun HomeScreen(
     viewModel: HomeViewModel,
+    appLockViewModel: AppLockViewModel,
     onAddSiteClick: () -> Unit,
     onEditSiteClick: (Long) -> Unit,
     onSettingsClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val lockState by appLockViewModel.uiState.collectAsStateWithLifecycle()
+    var pendingSiteIdForLockGate by remember { mutableStateOf<Long?>(null) }
     val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
     val coroutineScope = rememberCoroutineScope()
@@ -249,7 +258,13 @@ fun HomeScreen(
                                         site = site,
                                         onCardClick = { launchUrl(site.url) },
                                         onCredentialsClick = {
-                                            viewModel.openCredentialsSheet(site.id)
+                                            val needsCredentialsUnlock = lockState.config.isEnabled &&
+                                                lockState.config.lockScope == LockScope.CREDENTIALS_ONLY
+                                            if (needsCredentialsUnlock) {
+                                                pendingSiteIdForLockGate = site.id
+                                            } else {
+                                                viewModel.openCredentialsSheet(site.id)
+                                            }
                                         },
                                     )
                                 }
@@ -290,6 +305,23 @@ fun HomeScreen(
                         snackbarHostState.showSnackbar(deletedMsg)
                     }
                 }
+            },
+        )
+    }
+
+    pendingSiteIdForLockGate?.let { siteId ->
+        BackHandler {
+            pendingSiteIdForLockGate = null
+        }
+        LockScreen(
+            viewModel = appLockViewModel,
+            isCredentialsGate = true,
+            onUnlocked = {
+                pendingSiteIdForLockGate = null
+                viewModel.openCredentialsSheet(siteId)
+            },
+            onCancel = {
+                pendingSiteIdForLockGate = null
             },
         )
     }
