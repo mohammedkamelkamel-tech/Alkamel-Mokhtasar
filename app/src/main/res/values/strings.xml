@@ -1,0 +1,120 @@
+<resources>
+    <string name="app_name">الكامل-مختصر</string>
+    <string name="app_tagline">مواقعك وبيانات دخولك في خزنة محلية مشفّرة</string>
+    <string name="brand_icon_cd">شعار تطبيق الكامل-مختصر</string>
+
+    <!-- Home Screen -->
+    <string name="home_search_placeholder">ابحث بالاسم أو الرابط أو التصنيف…</string>
+    <string name="home_search_clear_cd">مسح البحث</string>
+    <string name="home_category_all">الكل</string>
+    <string name="home_sites_count">%1$d موقع</string>
+    <string name="home_add_site_fab_cd">إضافة موقع جديد</string>
+    <string name="home_add_site_button">إضافة موقع جديد</string>
+    <string name="home_empty_title">خزنتك فارغة وآمنة</string>
+    <string name="home_empty_subtitle">أضف مواقعك أو عناوين الـ IP الخاصة بك لتفتحها بضغطة واحدة وتحفظ بيانات دخولها بتشفير محلي كامل.</string>
+    <string name="home_no_results_title">لا توجد نتائج مطابقة</string>
+    <string name="home_no_results_subtitle">جرّب البحث بكلمة أخرى أو اختر تصنيفاً مختلفاً.</string>
+    <string name="home_clear_filters">إظهار جميع المواقع</string>
+    <string name="site_card_open_hint">اضغط لفتح الرابط</string>
+    <string name="site_card_credentials_cd">معاينة بيانات الدخول لموقع %1$s</string>
+    <string name="site_open_error">تعذّر فتح الرابط في المتصفح. تأكد من صحة العنوان.</string>
+
+    <!-- Credentials Sheet -->
+    <string name="credentials_sheet_title">بيانات الدخول المشفّرة</string>
+    <string name="credentials_username_label">اسم المستخدم</string>
+    <string name="credentials_password_label">كلمة المرور</string>
+    <string name="credentials_notes_label">ملاحظات</string>
+    <string name="credentials_empty_value">غير محدد</string>
+    <string name="credentials_show_password_cd">إظهار كلمة المرور</string>
+    <string name="credentials_hide_password_cd">إخفاء كلمة المرور</string>
+    <string name="credentials_copy_username_cd">نسخ اسم المستخدم</string>
+    <string name="credentials_copy_password_cd">نسخ كلمة المرور</string>
+    <string name="credentials_open_url_action">فتح الرابط</string>
+    <string name="credentials_edit_action">تعديل</string>
+    <string name="credentials_delete_action">حذف</string>
+    <string name="copied_username_message">تم نسخ اسم المستخدم</string>
+    <string name="copied_password_message">تم نسخ كلمة المرور بأمان</string>
+    <string name="delete_confirm_title">حذف الموقع نهائياً؟</string>
+    <string name="delete_confirm_message">سيتم حذف «%1$s» وبيانات الدخول المشفّرة المرتبطة به من هذا الجهاز ولا يمكن التراجع عن ذلك.</string>
+    <string name="delete_confirm_positive">حذف</string>
+    <string name="delete_confirm_negative">إلغاء</string>
+    <string name="site_deleted_message">تم حذف الموقع بنجاح</string>
+
+    <!-- Add / Edit Site Screen -->
+    <string name="add_site_title">إضافة موقع جديد</string>
+    <string name="edit_site_title">تعديل الموقع</string>
+    <string name="nav_back_cd">رجوع</string>
+    <string name="field_name_label">الاسم المخصص *</string>
+    <string name="field_name_placeholder">مثال: لوحة الراوتر أو حساب العمل</string>
+    <string name="field_url_label">الرابط أو عنوان IP *</string>
+    <string name="field_url_placeholder">https://example.com أو 192.168.1.1</string>
+    <string name="field_username_label">اسم المستخدم</string>
+    <string name="field_username_placeholder">البريد الإلكتروني أو اسم الحساب</string>
+    <string name="field_password_label">كلمة المرور</string>
+    <string name="field_password_placeholder">تُحفظ مشفّرة بـ AES-256-GCM</string>
+    <string name="field_category_label">التصنيف</string>
+    <string name="field_category_placeholder">مثال: عمل، شخصي، خوادم…</string>
+    <string name="field_category_suggestions_label">تصنيفات مقترحة</string>
+    <string name="field_notes_label">ملاحظات</string>
+    <string name="field_notes_placeholder">تفاصيل إضافية أو منفذ الاتصال (اختياري)</string>
+    <string name="action_save_site">حفظ الموقع</string>
+    <string name="action_update_site">حفظ التعديلات</string>
+    <string name="error_name_required">يرجى إدخال اسم الموقع</string>
+    <string name="error_url_required">يرجى إدخال الرابط أو عنوان الـ IP</string>
+    <string name="error_url_invalid">الرابط غير صالح أو يستخدم بروتوكولاً غير مدعوم</string>
+    <string name="error_save_failed">تعذّر حفظ البيانات المشفّرة. حاول مجدداً.</string>
+    <string name="encryption_notice">يتم تشفير اسم المستخدم وكلمة المرور محلياً قبل الحفظ في قاعدة البيانات.</string>
+
+    <!-- Preset Category Chips -->
+    <string name="preset_category_personal">شخصي</string>
+    <string name="preset_category_work">عمل</string>
+    <string name="preset_category_servers">خوادم وشبكات</string>
+    <string name="preset_category_finance">بنوك ومدفوعات</string>
+    <string name="preset_category_social">تواصل</string>
+    <string name="preset_category_other">أخرى</string>
+
+    <!-- Settings & Backup Screen -->
+    <string name="home_settings_cd">الإعدادات والنسخ الاحتياطي</string>
+    <string name="settings_title">الإعدادات والنسخ الاحتياطي</string>
+    <string name="settings_section_browser">فتح الروابط</string>
+    <string name="settings_custom_tabs_title">فتح الروابط داخل التطبيق (Custom Tabs)</string>
+    <string name="settings_custom_tabs_enabled_desc">يتم فتح الروابط في نافذة Custom Tabs مدمجة بهوية التطبيق.</string>
+    <string name="settings_custom_tabs_disabled_desc">يتم فتح الروابط مباشرة في المتصفح الخارجي الافتراضي.</string>
+    <string name="settings_section_backup">النسخ الاحتياطي المشفّر</string>
+    <string name="settings_backup_hint">يتم تشفير ملف النسخة الاحتياطية بكلمة مرورك باستخدام AES-256-GCM وPBKDF2 دون الحاجة لأي أذونات تخزين.</string>
+    <string name="settings_export_title">تصدير نسخة احتياطية</string>
+    <string name="settings_export_desc">حفظ جميع المواقع (%1$d) وبيانات الدخول والإعدادات في ملف JSON مشفّر.</string>
+    <string name="settings_import_title">استيراد نسخة احتياطية</string>
+    <string name="settings_import_desc">استعادة المواقع والإعدادات من ملف نسخة احتياطية مشفّرة عبر مدير الملفات.</string>
+    <string name="settings_section_security">معلومات الأمان والاستقلالية</string>
+    <string name="settings_offline_info_title">مستقل 100% بدون إنترنت</string>
+    <string name="settings_offline_info_desc">جميع بياناتك وإعداداتك ونسخك الاحتياطية تبقى محلياً على جهازك فقط بتشفير AES-256-GCM.</string>
+
+    <!-- Export Backup Dialog -->
+    <string name="export_dialog_title">تشفير النسخة الاحتياطية</string>
+    <string name="export_dialog_subtitle">اختر كلمة مرور قوية لحماية ملف النسخة الاحتياطية. ستحتاجها لاحقاً عند الاستعادة.</string>
+    <string name="backup_password_label">كلمة مرور النسخة الاحتياطية</string>
+    <string name="backup_password_confirm_label">تأكيد كلمة المرور</string>
+    <string name="export_dialog_confirm">اختيار مكان الحفظ</string>
+    <string name="backup_error_password_short">كلمة المرور يجب أن تكون 6 أحرف على الأقل.</string>
+    <string name="backup_error_password_mismatch">كلمتا المرور غير متطابقتين.</string>
+    <string name="backup_export_success">تم تصدير النسخة الاحتياطية المشفّرة بنجاح (%1$d موقع).</string>
+    <string name="backup_export_failed">تعذّر حفظ ملف النسخة الاحتياطية. حاول مرة أخرى.</string>
+
+    <!-- Import Backup Dialog -->
+    <string name="import_dialog_title">استيراد نسخة احتياطية</string>
+    <string name="import_dialog_subtitle">أدخل كلمة مرور الملف واختر طريقة الاستعادة المطلوبة.</string>
+    <string name="import_mode_label">طريقة الاستعادة</string>
+    <string name="import_mode_merge_title">دمج مع البيانات الحالية</string>
+    <string name="import_mode_merge_desc">إضافة المواقع المستوردة مع الاحتفاظ بالمواقع المحفوظة حالياً وتجنب التكرار.</string>
+    <string name="import_mode_replace_title">استبدال الكل</string>
+    <string name="import_mode_replace_desc">حذف جميع المواقع الحالية واستبدالها بمحتوى النسخة الاحتياطية.</string>
+    <string name="import_dialog_confirm">فك التشفير والاستعادة</string>
+    <string name="backup_error_password_required">يرجى إدخال كلمة مرور النسخة الاحتياطية.</string>
+    <string name="backup_error_wrong_password">كلمة المرور غير صحيحة أو تم العبث بمحتوى الملف.</string>
+    <string name="backup_error_corrupted_file">الملف تالف أو ليس نسخة احتياطية صالحة لتطبيق الكامل-مختصر.</string>
+    <string name="backup_error_file_too_large">حجم الملف كبير جداً ولا يمكن استيراده.</string>
+    <string name="backup_error_io">تعذّرت قراءة الملف المختار. تأكد من صلاحية الوصول للملف.</string>
+    <string name="backup_import_merge_success">تم دمج %1$d موقع جديد بنجاح (تخطي %2$d مكرر).</string>
+    <string name="backup_import_replace_success">تم استبدال الخزنة واستعادة %1$d موقع بنجاح.</string>
+</resources>

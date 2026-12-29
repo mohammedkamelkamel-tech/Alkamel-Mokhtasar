@@ -1,0 +1,6 @@
+{
+  "name": "الكامل-مختصر",
+  "description": "تطبيق أندرويد مستقل بالكامل (Offline-First) لإدارة المواقع وبيانات الدخول بتشفير محلي آمن AES-GCM وقاعدة بيانات Room.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
