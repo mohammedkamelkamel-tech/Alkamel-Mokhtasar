@@ -39,6 +39,7 @@ data class SettingsUiState(
     val useCustomTabs: Boolean = false,
     val totalSiteCount: Int = 0,
     val lockConfig: AppLockConfig = AppLockConfig(),
+    val deviceId: String = "",
     val isProcessingBackup: Boolean = false,
     val feedback: SettingsFeedback? = null,
 )
@@ -52,18 +53,26 @@ class SettingsViewModel(
 
     private val isProcessingFlow = MutableStateFlow(false)
     private val feedbackFlow = MutableStateFlow<SettingsFeedback?>(null)
+    private val deviceIdFlow = MutableStateFlow("")
+
+    init {
+        viewModelScope.launch {
+            deviceIdFlow.value = appLockRepository.getDeviceId()
+        }
+    }
 
     val uiState: StateFlow<SettingsUiState> = combine(
         settingsRepository.settings,
         siteRepository.observeSiteCount(),
         appLockRepository.lockConfig,
-        isProcessingFlow,
-        feedbackFlow,
-    ) { appSettings, count, lockConfig, processing, feedback ->
+        deviceIdFlow,
+        combine(isProcessingFlow, feedbackFlow) { processing, feedback -> processing to feedback },
+    ) { appSettings, count, lockConfig, deviceId, (processing, feedback) ->
         SettingsUiState(
             useCustomTabs = appSettings.useCustomTabs,
             totalSiteCount = count,
             lockConfig = lockConfig,
+            deviceId = deviceId,
             isProcessingBackup = processing,
             feedback = feedback,
         )
@@ -79,8 +88,6 @@ class SettingsViewModel(
         }
     }
 
-    fun generateRecoveryCode(): String = appLockRepository.generateRecoveryCode()
-
     fun setLockScope(scope: LockScope) {
         viewModelScope.launch {
             appLockRepository.setLockScope(scope)
@@ -93,52 +100,22 @@ class SettingsViewModel(
         }
     }
 
-    fun enableLockWithQuestion(
+    fun enableLock(
         password: String,
         scope: LockScope,
         biometricEnabled: Boolean,
-        question: String,
-        answer: String,
     ) {
         val passwordChars = password.toCharArray()
-        val answerChars = answer.toCharArray()
         viewModelScope.launch {
             try {
-                appLockRepository.enableLockWithQuestion(
+                appLockRepository.enableLock(
                     password = passwordChars,
                     lockScope = scope,
                     biometricEnabled = biometricEnabled,
-                    question = question,
-                    answer = answerChars,
                 )
                 feedbackFlow.value = SettingsFeedback.LockEnabled
             } finally {
                 passwordChars.fill('\u0000')
-                answerChars.fill('\u0000')
-            }
-        }
-    }
-
-    fun enableLockWithRecoveryCode(
-        password: String,
-        scope: LockScope,
-        biometricEnabled: Boolean,
-        recoveryCode: String,
-    ) {
-        val passwordChars = password.toCharArray()
-        val codeChars = recoveryCode.toCharArray()
-        viewModelScope.launch {
-            try {
-                appLockRepository.enableLockWithRecoveryCode(
-                    password = passwordChars,
-                    lockScope = scope,
-                    biometricEnabled = biometricEnabled,
-                    recoveryCode = codeChars,
-                )
-                feedbackFlow.value = SettingsFeedback.LockEnabled
-            } finally {
-                passwordChars.fill('\u0000')
-                codeChars.fill('\u0000')
             }
         }
     }

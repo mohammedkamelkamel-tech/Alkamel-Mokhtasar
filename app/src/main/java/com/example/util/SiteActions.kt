@@ -163,6 +163,73 @@ object SiteActions {
         return true
     }
 
+    /**
+     * Builds a safe `https://wa.me/...` URI pre-filled with the recovery request message.
+     * If [ownerPhone] is blank, opens WhatsApp's contact chooser with the message pre-filled.
+     */
+    fun buildWhatsAppRecoveryUri(ownerPhone: String, message: String): Uri {
+        val digitsOnly = ownerPhone.filter { it.isDigit() }
+        val encodedText = Uri.encode(message)
+        val url = if (digitsOnly.isNotEmpty()) {
+            "https://wa.me/$digitsOnly?text=$encodedText"
+        } else {
+            "https://wa.me/?text=$encodedText"
+        }
+        return Uri.parse(url)
+    }
+
+    /**
+     * Opens WhatsApp (Standard or Business) with a pre-filled Arabic recovery request containing
+     * the app name and stable Device ID, falling back to browser or plain-text share sheet.
+     */
+    fun openWhatsAppRecoveryRequest(
+        context: Context,
+        ownerPhone: String,
+        message: String,
+        chooserTitle: String,
+    ): Boolean {
+        val waUri = buildWhatsAppRecoveryUri(ownerPhone = ownerPhone, message = message)
+        val launchContext = context.findActivity() ?: context
+        val needsNewTask = launchContext !is Activity
+
+        // 1. Try WhatsApp Messenger and WhatsApp Business directly
+        for (pkg in listOf("com.whatsapp", "com.whatsapp.w4b")) {
+            val directIntent = Intent(Intent.ACTION_VIEW, waUri).apply {
+                setPackage(pkg)
+                if (needsNewTask) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            val started = runCatching {
+                launchContext.startActivity(directIntent)
+                true
+            }.getOrDefault(false)
+            if (started) return true
+        }
+
+        // 2. Fallback to system browser / wa.me link handler
+        val browserIntent = Intent(Intent.ACTION_VIEW, waUri).apply {
+            addCategory(Intent.CATEGORY_BROWSABLE)
+            if (needsNewTask) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        val openedInBrowser = runCatching {
+            launchContext.startActivity(browserIntent)
+            true
+        }.getOrDefault(false)
+        if (openedInBrowser) return true
+
+        // 3. Final fallback: plain-text share sheet
+        val shareIntent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_TEXT, message)
+        }
+        val chooser = Intent.createChooser(shareIntent, chooserTitle).apply {
+            if (needsNewTask) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        return runCatching {
+            launchContext.startActivity(chooser)
+            true
+        }.getOrDefault(false)
+    }
+
     private fun isLocalOrIpAddress(lowerInput: String): Boolean {
         if (lowerInput.startsWith("localhost") &&
             (lowerInput.length == 9 || lowerInput[9] == ':' || lowerInput[9] == '/')

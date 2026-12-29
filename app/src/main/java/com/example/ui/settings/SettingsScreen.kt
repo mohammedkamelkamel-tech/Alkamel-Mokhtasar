@@ -109,7 +109,6 @@ fun SettingsScreen(
     val biometricAvailable = remember(context) { BiometricAuthHelper.isBiometricAvailable(context) }
 
     var showSetupLockDialog by remember { mutableStateOf(false) }
-    var generatedCodeForSetup by remember { mutableStateOf("") }
     var showChangePasswordDialog by remember { mutableStateOf(false) }
     var showDisableLockDialog by remember { mutableStateOf(false) }
 
@@ -263,7 +262,6 @@ fun SettingsScreen(
                             onCheckedChange = { shouldEnable ->
                                 viewModel.clearFeedback()
                                 if (shouldEnable) {
-                                    generatedCodeForSetup = viewModel.generateRecoveryCode()
                                     showSetupLockDialog = true
                                 } else {
                                     showDisableLockDialog = true
@@ -494,16 +492,12 @@ fun SettingsScreen(
 
     if (showSetupLockDialog) {
         SetupAppLockDialog(
-            generatedRecoveryCode = generatedCodeForSetup,
+            deviceId = uiState.deviceId,
             biometricAvailable = biometricAvailable,
             onDismiss = { showSetupLockDialog = false },
-            onConfirmWithQuestion = { password, scope, bio, question, answer ->
+            onConfirm = { password, scope, bio ->
                 showSetupLockDialog = false
-                viewModel.enableLockWithQuestion(password, scope, bio, question, answer)
-            },
-            onConfirmWithCode = { password, scope, bio, code ->
-                showSetupLockDialog = false
-                viewModel.enableLockWithRecoveryCode(password, scope, bio, code)
+                viewModel.enableLock(password, scope, bio)
             },
         )
     }

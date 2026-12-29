@@ -146,7 +146,7 @@
     <string name="lock_forgot_password">نسيت كلمة المرور؟</string>
     <string name="lock_error_empty">يرجى إدخال كلمة المرور أو رمز PIN.</string>
     <string name="lock_error_wrong">كلمة المرور غير صحيحة. حاول مرة أخرى.</string>
-    <string name="lock_error_cooldown">محاولات خاطئة متكررة. انتظر %1$d ثانية أو استخدم الاسترجاع المحلي.</string>
+    <string name="lock_error_cooldown">محاولات خاطئة متكررة. انتظر %1$d ثانية أو استخدم استعادة كلمة المرور عبر واتساب.</string>
     <string name="lock_cancel_button">إلغاء</string>
 
     <!-- BiometricPrompt -->
@@ -154,25 +154,14 @@
     <string name="biometric_prompt_subtitle">استخدم البصمة للوصول السريع والآمن إلى بياناتك</string>
     <string name="biometric_prompt_negative">استخدام كلمة المرور</string>
 
-    <!-- Setup Lock & Recovery Dialogs -->
-    <string name="setup_lock_title">إعداد قفل التطبيق والاسترجاع المحلي</string>
+    <!-- Setup Lock & Device ID Recovery Dialogs -->
+    <string name="setup_lock_title">إعداد قفل التطبيق</string>
     <string name="setup_lock_step1_subtitle">اختر كلمة مرور أو رمز PIN (4 أحرف/أرقام على الأقل) لحماية التطبيق.</string>
     <string name="setup_lock_new_password">كلمة المرور أو رمز PIN الجديد</string>
     <string name="setup_lock_confirm_password">تأكيد كلمة المرور أو رمز PIN</string>
     <string name="setup_lock_current_password">كلمة المرور الحالية</string>
-    <string name="setup_lock_recovery_header">وسيلة الاسترجاع المحلية (بدون إنترنت)</string>
-    <string name="setup_lock_recovery_desc">تُمكّنك من إعادة تعيين كلمة المرور إذا نسيتها دون فقدان أي موقع أو بيانات.</string>
-    <string name="recovery_method_question">سؤال أمان وإجابة سرية</string>
-    <string name="recovery_method_code">مفتاح استرجاع احتياطي</string>
-    <string name="recovery_question_label">سؤال الأمان</string>
-    <string name="recovery_question_placeholder">مثال: ما اسم مدينتك الأولى أو مدرستك؟</string>
-    <string name="recovery_answer_label">الإجابة السرية</string>
-    <string name="recovery_answer_placeholder">تُحفظ مشفّرة محلياً ولا تغادر جهازك</string>
-    <string name="recovery_code_banner_title">مفتاح الاسترجاع الاحتياطي (يُعرض مرة واحدة)</string>
-    <string name="recovery_code_banner_desc">انسخ هذا الرمز واحفظه في مكان آمن خارج التطبيق. لن يُعرض مجدداً بعد الحفظ.</string>
-    <string name="recovery_code_copy_button">نسخ مفتاح الاسترجاع</string>
-    <string name="recovery_code_copied">تم نسخ مفتاح الاسترجاع</string>
-    <string name="recovery_code_saved_checkbox">لقد حفظت مفتاح الاسترجاع في مكان آمن</string>
+    <string name="setup_lock_device_recovery_title">استعادة كلمة المرور عبر معرّف الجهاز</string>
+    <string name="setup_lock_device_recovery_desc">في حال نسيان كلمة المرور، يمكنك إرسال معرّف جهازك لصاحب التطبيق عبر واتساب للحصول على رمز استعادة لمرة واحدة دون فقدان أي موقع محفوظ.</string>
     <string name="setup_lock_confirm_button">تفعيل القفل</string>
     <string name="change_password_title">تغيير كلمة مرور القفل</string>
     <string name="change_password_confirm_button">حفظ كلمة المرور الجديدة</string>
@@ -183,27 +172,31 @@
     <!-- Validation & Feedback Messages -->
     <string name="lock_error_pin_short">يجب أن تكون كلمة المرور 4 أحرف أو أرقام على الأقل.</string>
     <string name="lock_error_pin_mismatch">كلمتا المرور غير متطابقتين.</string>
-    <string name="lock_error_question_required">يرجى كتابة سؤال الأمان والإجابة السرية.</string>
-    <string name="lock_error_code_ack_required">يرجى تأكيد حفظك لمفتاح الاسترجاع قبل المتابعة.</string>
-    <string name="lock_enabled_success">تم تفعيل قفل التطبيق وإعداد الاسترجاع المحلي بنجاح.</string>
+    <string name="lock_enabled_success">تم تفعيل قفل التطبيق بنجاح.</string>
     <string name="lock_disabled_success">تم إيقاف قفل التطبيق.</string>
     <string name="lock_password_changed_success">تم تغيير كلمة المرور بنجاح.</string>
 
-    <!-- Offline Recovery Flow -->
-    <string name="recovery_dialog_title">استرجاع كلمة المرور محلياً</string>
-    <string name="recovery_question_prompt_label">أجب عن سؤال الأمان الخاص بك:</string>
-    <string name="recovery_code_prompt_label">أدخل مفتاح الاسترجاع الاحتياطي (Recovery Code):</string>
-    <string name="recovery_code_input_placeholder">XXXX-XXXX-XXXX-XXXX</string>
-    <string name="recovery_verify_button">تحقق</string>
+    <!-- Device ID & WhatsApp One-Time Recovery Flow -->
+    <string name="recovery_dialog_title">استعادة كلمة المرور عبر واتساب</string>
+    <string name="recovery_device_id_label">معرّف الجهاز الثابت (Device ID)</string>
+    <string name="recovery_device_id_copy_cd">نسخ معرّف الجهاز</string>
+    <string name="recovery_device_id_copy_button">نسخ المعرّف</string>
+    <string name="recovery_device_id_copied">تم نسخ معرّف الجهاز</string>
+    <string name="recovery_whatsapp_button">إرسال عبر واتساب لصاحب التطبيق</string>
+    <string name="recovery_whatsapp_chooser_title">إرسال طلب رمز الاستعادة</string>
+    <string name="recovery_whatsapp_message_template">السلام عليكم،\nأطلب رمز استعادة كلمة مرور لمرة واحدة لتطبيق الكامل-مختصر.\n\nمعرّف الجهاز (Device ID):\n%1$s</string>
+    <string name="recovery_whatsapp_open_error">تعذّر فتح واتساب. يمكنك نسخ معرّف الجهاز وإرساله يدوياً لصاحب التطبيق.</string>
+    <string name="recovery_token_section_label">أدخل رمز الاستعادة لمرة واحدة:</string>
+    <string name="recovery_token_input_placeholder">AK1.XXXXXXXXXXXX.XXXXXX.XXXXXXXX…</string>
+    <string name="recovery_verify_button">تحقق من الرمز</string>
     <string name="recovery_reset_title">تعيين كلمة مرور جديدة</string>
-    <string name="recovery_reset_subtitle">تم التحقق بنجاح! أدخل كلمة المرور الجديدة دون فقدان أي بيانات محفوظة.</string>
+    <string name="recovery_reset_subtitle">تم التحقق من رمز الاستعادة بنجاح! أدخل كلمة المرور الجديدة مع بقاء جميع مواقعك وبيانات دخولك محفوظة.</string>
     <string name="recovery_reset_confirm">حفظ وفتح التطبيق</string>
-    <string name="recovery_error_invalid_answer">الإجابة غير صحيحة. تأكد وحاول مجدداً.</string>
-    <string name="recovery_error_invalid_code">مفتاح الاسترجاع غير صحيح.</string>
+    <string name="recovery_error_empty_token">يرجى لصق رمز الاستعادة الذي أرسله صاحب التطبيق.</string>
+    <string name="recovery_error_not_configured">لم يتم تهيئة مفتاح التحقق العام في هذه النسخة من التطبيق بعد.</string>
+    <string name="recovery_error_malformed">صيغة رمز الاستعادة غير صحيحة. تأكد من نسخ الرمز كاملاً دون نقص.</string>
+    <string name="recovery_error_invalid_signature">رمز الاستعادة غير صحيح أو غير مخصّص لهذا الجهاز.</string>
+    <string name="recovery_error_already_used">تم استخدام رمز الاستعادة هذا مسبقاً ولا يمكن إعادة استخدامه.</string>
+    <string name="recovery_error_expired">انتهت صلاحية رمز الاستعادة. اطلب رمزاً جديداً عبر واتساب.</string>
     <string name="recovery_success_message">تمت إعادة تعيين كلمة المرور وفتح الخزنة بنجاح.</string>
-
-    <!-- Preset Security Questions -->
-    <string name="preset_q1">ما اسم أول مدرسة التحقت بها؟</string>
-    <string name="preset_q2">ما اسم مدينتك المفضلة؟</string>
-    <string name="preset_q3">ما اسم صديق طفولتك الأقرب؟</string>
 </resources>

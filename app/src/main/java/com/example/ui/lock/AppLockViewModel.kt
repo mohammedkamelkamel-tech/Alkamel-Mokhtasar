@@ -6,7 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.security.AppLockConfig
 import com.example.security.AppLockRepository
 import com.example.security.LockScope
-import com.example.security.RecoveryMethod
+import com.example.security.TokenVerificationResult
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -24,6 +24,7 @@ enum class LockError {
 data class AppLockUiState(
     val isInitialized: Boolean = false,
     val config: AppLockConfig = AppLockConfig(),
+    val deviceId: String = "",
     val isAppLocked: Boolean = false,
     val isVerifying: Boolean = false,
     val error: LockError? = null,
@@ -42,6 +43,11 @@ class AppLockViewModel(
     private var initialLockApplied = false
 
     init {
+        viewModelScope.launch {
+            val resolvedDeviceId = appLockRepository.getDeviceId()
+            _uiState.update { it.copy(deviceId = resolvedDeviceId) }
+        }
+
         viewModelScope.launch {
             appLockRepository.lockConfig.collect { config ->
                 _uiState.update { current ->
@@ -140,44 +146,26 @@ class AppLockViewModel(
         onSuccess()
     }
 
-    suspend fun verifyRecoverySecret(secret: String): Boolean {
-        val method = _uiState.value.config.recoveryMethod
-        val chars = secret.toCharArray()
-        return try {
-            when (method) {
-                RecoveryMethod.SECURITY_QUESTION -> appLockRepository.verifyRecoveryAnswer(chars)
-                RecoveryMethod.RECOVERY_CODE -> appLockRepository.verifyRecoveryCode(chars)
-                RecoveryMethod.NONE -> false
-            }
-        } finally {
-            chars.fill('\u0000')
-        }
+    suspend fun verifyOneTimeRecoveryToken(token: String): TokenVerificationResult {
+        return appLockRepository.verifyOneTimeRecoveryToken(token)
     }
 
-    suspend fun resetPasswordViaRecovery(
-        recoverySecret: String,
+    suspend fun resetPasswordViaOneTimeToken(
+        token: String,
         newPassword: String,
         unlockAppSession: Boolean = true,
-    ): Boolean {
-        val method = _uiState.value.config.recoveryMethod
-        val secretChars = recoverySecret.toCharArray()
+    ): TokenVerificationResult {
         val passwordChars = newPassword.toCharArray()
         return try {
-            val resetOk = when (method) {
-                RecoveryMethod.SECURITY_QUESTION ->
-                    appLockRepository.resetPasswordWithRecoveryAnswer(secretChars, passwordChars)
-
-                RecoveryMethod.RECOVERY_CODE ->
-                    appLockRepository.resetPasswordWithRecoveryCode(secretChars, passwordChars)
-
-                RecoveryMethod.NONE -> false
-            }
-            if (resetOk) {
+            val result = appLockRepository.resetPasswordWithOneTimeToken(
+                token = token,
+                newPassword = passwordChars,
+            )
+            if (result is TokenVerificationResult.Valid) {
                 resetFailuresAndUnlock(unlockAppSession)
             }
-            resetOk
+            result
         } finally {
-            secretChars.fill('\u0000')
             passwordChars.fill('\u0000')
         }
     }

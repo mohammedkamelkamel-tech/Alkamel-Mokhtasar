@@ -21,7 +21,11 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import org.json.JSONArray
+import org.json.JSONObject
 
 private val Context.alKamelLockDataStore: DataStore<Preferences> by preferencesDataStore(
     name = "alkamel_mokhtasar_lock"
@@ -32,39 +36,22 @@ enum class LockScope {
     CREDENTIALS_ONLY,
 }
 
-enum class RecoveryMethod {
-    NONE,
-    SECURITY_QUESTION,
-    RECOVERY_CODE,
-}
-
 data class AppLockConfig(
     val isEnabled: Boolean = false,
     val lockScope: LockScope = LockScope.ON_APP_LAUNCH,
     val biometricEnabled: Boolean = false,
-    val recoveryMethod: RecoveryMethod = RecoveryMethod.NONE,
-    val securityQuestion: String = "",
 )
 
 interface AppLockRepository {
     val lockConfig: Flow<AppLockConfig>
     suspend fun getCurrentConfig(): AppLockConfig
 
-    fun generateRecoveryCode(): String
+    suspend fun getDeviceId(): String
 
-    suspend fun enableLockWithQuestion(
+    suspend fun enableLock(
         password: CharArray,
         lockScope: LockScope,
         biometricEnabled: Boolean,
-        question: String,
-        answer: CharArray,
-    )
-
-    suspend fun enableLockWithRecoveryCode(
-        password: CharArray,
-        lockScope: LockScope,
-        biometricEnabled: Boolean,
-        recoveryCode: CharArray,
     )
 
     suspend fun verifyPassword(password: CharArray): Boolean
@@ -80,40 +67,47 @@ interface AppLockRepository {
 
     suspend fun setBiometricEnabled(enabled: Boolean)
 
-    suspend fun verifyRecoveryAnswer(answer: CharArray): Boolean
+    suspend fun verifyOneTimeRecoveryToken(token: String): TokenVerificationResult
 
-    suspend fun verifyRecoveryCode(recoveryCode: CharArray): Boolean
-
-    suspend fun resetPasswordWithRecoveryAnswer(
-        answer: CharArray,
+    suspend fun resetPasswordWithOneTimeToken(
+        token: String,
         newPassword: CharArray,
-    ): Boolean
-
-    suspend fun resetPasswordWithRecoveryCode(
-        recoveryCode: CharArray,
-        newPassword: CharArray,
-    ): Boolean
+    ): TokenVerificationResult
 }
 
 /**
- * Offline-first local app lock & recovery repository.
- * Secrets (password/PIN, security answer, recovery code) are never stored in plaintext:
- * they are derived with PBKDF2 + random 16-byte salt, wrapped with AES-256-GCM via [CryptoManager],
- * and compared using constant-time [MessageDigest.isEqual].
+ * Offline-first local app lock & one-time device-bound recovery repository.
+ *
+ * - Passwords/PINs are derived with PBKDF2 + 16-byte random salt, wrapped with AES-256-GCM via
+ *   [CryptoManager], and compared in constant time via [MessageDigest.isEqual].
+ * - One-time recovery tokens are verified asymmetrically via [RecoveryTokenVerifier] against
+ *   the device's stable [DeviceIdProvider] ID, and consumed nonces + SHA-256 token hashes are
+ *   stored inside an AES-256-GCM encrypted ledger to permanently block replay attacks.
  */
 class DataStoreAppLockRepository(
     private val dataStore: DataStore<Preferences>,
     private val cryptoManager: CryptoManager,
+    private val deviceIdProvider: DeviceIdProvider,
+    private val tokenVerifier: RecoveryTokenVerifier = RecoveryTokenVerifier(),
     private val cryptoDispatcher: CoroutineDispatcher = Dispatchers.Default,
     private val hashIterations: Int = DEFAULT_HASH_ITERATIONS,
 ) : AppLockRepository {
 
+    private val recoveryMutex = Mutex()
+
     constructor(
         context: Context,
         cryptoManager: CryptoManager,
+        tokenVerifier: RecoveryTokenVerifier = RecoveryTokenVerifier(),
     ) : this(
         dataStore = context.applicationContext.alKamelLockDataStore,
         cryptoManager = cryptoManager,
+        deviceIdProvider = AndroidDeviceIdProvider(
+            context = context.applicationContext,
+            dataStore = context.applicationContext.alKamelLockDataStore,
+            cryptoManager = cryptoManager,
+        ),
+        tokenVerifier = tokenVerifier,
     )
 
     override val lockConfig: Flow<AppLockConfig> = dataStore.data
@@ -128,79 +122,21 @@ class DataStoreAppLockRepository(
 
     override suspend fun getCurrentConfig(): AppLockConfig = lockConfig.first()
 
-    override fun generateRecoveryCode(): String {
-        val raw = CharArray(RECOVERY_CODE_LENGTH) {
-            RECOVERY_ALPHABET[secureRandom.nextInt(RECOVERY_ALPHABET.size)]
-        }
-        return buildString(RECOVERY_CODE_LENGTH + 3) {
-            for (i in raw.indices) {
-                if (i > 0 && i % 4 == 0) append('-')
-                append(raw[i])
-            }
-        }
-    }
+    override suspend fun getDeviceId(): String = deviceIdProvider.getDeviceId()
 
-    override suspend fun enableLockWithQuestion(
+    override suspend fun enableLock(
         password: CharArray,
         lockScope: LockScope,
         biometricEnabled: Boolean,
-        question: String,
-        answer: CharArray,
     ) {
         withContext(cryptoDispatcher) {
-            val cleanQuestion = question.trim()
-            val normalizedAnswer = normalizeAnswer(answer)
-            try {
-                require(password.size >= MIN_PASSWORD_LENGTH) { "Password too short." }
-                require(cleanQuestion.isNotEmpty() && normalizedAnswer.isNotEmpty()) {
-                    "Security question and answer must not be blank."
-                }
-
-                val encryptedPasswordHash = cryptoManager.encrypt(hashSecret(password))
-                val encryptedAnswerHash = cryptoManager.encrypt(hashSecret(normalizedAnswer))
-                val encryptedQuestion = cryptoManager.encrypt(cleanQuestion)
-
-                dataStore.edit { prefs ->
-                    prefs[KEY_ENABLED] = true
-                    prefs[KEY_SCOPE] = lockScope.name
-                    prefs[KEY_BIOMETRIC] = biometricEnabled
-                    prefs[KEY_PASSWORD_HASH] = encryptedPasswordHash
-                    prefs[KEY_RECOVERY_METHOD] = RecoveryMethod.SECURITY_QUESTION.name
-                    prefs[KEY_RECOVERY_QUESTION] = encryptedQuestion
-                    prefs[KEY_RECOVERY_HASH] = encryptedAnswerHash
-                }
-            } finally {
-                normalizedAnswer.fill('\u0000')
-            }
-        }
-    }
-
-    override suspend fun enableLockWithRecoveryCode(
-        password: CharArray,
-        lockScope: LockScope,
-        biometricEnabled: Boolean,
-        recoveryCode: CharArray,
-    ) {
-        withContext(cryptoDispatcher) {
-            val normalizedCode = normalizeRecoveryCode(recoveryCode)
-            try {
-                require(password.size >= MIN_PASSWORD_LENGTH) { "Password too short." }
-                require(normalizedCode.size >= 8) { "Recovery code is invalid." }
-
-                val encryptedPasswordHash = cryptoManager.encrypt(hashSecret(password))
-                val encryptedCodeHash = cryptoManager.encrypt(hashSecret(normalizedCode))
-
-                dataStore.edit { prefs ->
-                    prefs[KEY_ENABLED] = true
-                    prefs[KEY_SCOPE] = lockScope.name
-                    prefs[KEY_BIOMETRIC] = biometricEnabled
-                    prefs[KEY_PASSWORD_HASH] = encryptedPasswordHash
-                    prefs[KEY_RECOVERY_METHOD] = RecoveryMethod.RECOVERY_CODE.name
-                    prefs.remove(KEY_RECOVERY_QUESTION)
-                    prefs[KEY_RECOVERY_HASH] = encryptedCodeHash
-                }
-            } finally {
-                normalizedCode.fill('\u0000')
+            require(password.size >= MIN_PASSWORD_LENGTH) { "Password too short." }
+            val encryptedPasswordHash = cryptoManager.encrypt(hashSecret(password))
+            dataStore.edit { prefs ->
+                prefs[KEY_ENABLED] = true
+                prefs[KEY_SCOPE] = lockScope.name
+                prefs[KEY_BIOMETRIC] = biometricEnabled
+                prefs[KEY_PASSWORD_HASH] = encryptedPasswordHash
             }
         }
     }
@@ -234,9 +170,8 @@ class DataStoreAppLockRepository(
             prefs[KEY_ENABLED] = false
             prefs[KEY_BIOMETRIC] = false
             prefs.remove(KEY_PASSWORD_HASH)
-            prefs.remove(KEY_RECOVERY_METHOD)
-            prefs.remove(KEY_RECOVERY_QUESTION)
-            prefs.remove(KEY_RECOVERY_HASH)
+            // Intentionally keep KEY_USED_RECOVERY_LEDGER & fallback device ID so consumed tokens
+            // can never be replayed even after disabling and re-enabling the lock.
         }
         true
     }
@@ -253,66 +188,93 @@ class DataStoreAppLockRepository(
         }
     }
 
-    override suspend fun verifyRecoveryAnswer(answer: CharArray): Boolean = withContext(cryptoDispatcher) {
-        val prefs = dataStore.data.first()
-        if (prefs[KEY_RECOVERY_METHOD] != RecoveryMethod.SECURITY_QUESTION.name) {
-            return@withContext false
-        }
-        val storedEncrypted = prefs[KEY_RECOVERY_HASH] ?: return@withContext false
-        val storedHash = runCatching { cryptoManager.decrypt(storedEncrypted) }.getOrNull()
-            ?: return@withContext false
-
-        val normalized = normalizeAnswer(answer)
-        try {
-            if (normalized.isEmpty()) return@withContext false
-            verifySecretHash(normalized, storedHash)
-        } finally {
-            normalized.fill('\u0000')
+    override suspend fun verifyOneTimeRecoveryToken(token: String): TokenVerificationResult {
+        return withContext(cryptoDispatcher) {
+            val deviceId = deviceIdProvider.getDeviceId()
+            val prefs = dataStore.data.first()
+            val ledger = readUsedTokenLedger(prefs)
+                ?: return@withContext TokenVerificationResult.Invalid(RecoveryTokenError.ALREADY_USED)
+            tokenVerifier.verify(
+                rawToken = token,
+                deviceId = deviceId,
+                usedNonces = ledger.nonces,
+                usedTokenHashes = ledger.hashes,
+            )
         }
     }
 
-    override suspend fun verifyRecoveryCode(recoveryCode: CharArray): Boolean = withContext(cryptoDispatcher) {
-        val prefs = dataStore.data.first()
-        if (prefs[KEY_RECOVERY_METHOD] != RecoveryMethod.RECOVERY_CODE.name) {
-            return@withContext false
-        }
-        val storedEncrypted = prefs[KEY_RECOVERY_HASH] ?: return@withContext false
-        val storedHash = runCatching { cryptoManager.decrypt(storedEncrypted) }.getOrNull()
-            ?: return@withContext false
-
-        val normalized = normalizeRecoveryCode(recoveryCode)
-        try {
-            if (normalized.isEmpty()) return@withContext false
-            verifySecretHash(normalized, storedHash)
-        } finally {
-            normalized.fill('\u0000')
-        }
-    }
-
-    override suspend fun resetPasswordWithRecoveryAnswer(
-        answer: CharArray,
+    override suspend fun resetPasswordWithOneTimeToken(
+        token: String,
         newPassword: CharArray,
-    ): Boolean = withContext(cryptoDispatcher) {
-        if (newPassword.size < MIN_PASSWORD_LENGTH) return@withContext false
-        if (!verifyRecoveryAnswer(answer)) return@withContext false
-        val newEncryptedHash = cryptoManager.encrypt(hashSecret(newPassword))
-        dataStore.edit { prefs ->
-            prefs[KEY_PASSWORD_HASH] = newEncryptedHash
+    ): TokenVerificationResult {
+        return recoveryMutex.withLock {
+            withContext(cryptoDispatcher) {
+                require(newPassword.size >= MIN_PASSWORD_LENGTH) { "Password too short." }
+                val deviceId = deviceIdProvider.getDeviceId()
+                val prefs = dataStore.data.first()
+                val ledger = readUsedTokenLedger(prefs)
+                    ?: return@withContext TokenVerificationResult.Invalid(RecoveryTokenError.ALREADY_USED)
+
+                val result = tokenVerifier.verify(
+                    rawToken = token,
+                    deviceId = deviceId,
+                    usedNonces = ledger.nonces,
+                    usedTokenHashes = ledger.hashes,
+                )
+                if (result !is TokenVerificationResult.Valid) {
+                    return@withContext result
+                }
+
+                val updatedNonces = ledger.nonces + result.nonce
+                val updatedHashes = ledger.hashes + result.tokenSha256
+                val encryptedLedger = encryptUsedTokenLedger(
+                    UsedTokenLedger(nonces = updatedNonces, hashes = updatedHashes)
+                )
+                val newEncryptedPasswordHash = cryptoManager.encrypt(hashSecret(newPassword))
+
+                dataStore.edit { mutablePrefs ->
+                    mutablePrefs[KEY_USED_RECOVERY_LEDGER] = encryptedLedger
+                    mutablePrefs[KEY_PASSWORD_HASH] = newEncryptedPasswordHash
+                }
+                result
+            }
         }
-        true
     }
 
-    override suspend fun resetPasswordWithRecoveryCode(
-        recoveryCode: CharArray,
-        newPassword: CharArray,
-    ): Boolean = withContext(cryptoDispatcher) {
-        if (newPassword.size < MIN_PASSWORD_LENGTH) return@withContext false
-        if (!verifyRecoveryCode(recoveryCode)) return@withContext false
-        val newEncryptedHash = cryptoManager.encrypt(hashSecret(newPassword))
-        dataStore.edit { prefs ->
-            prefs[KEY_PASSWORD_HASH] = newEncryptedHash
+    private data class UsedTokenLedger(
+        val nonces: Set<String> = emptySet(),
+        val hashes: Set<String> = emptySet(),
+    )
+
+    /**
+     * Reads and authenticates the encrypted ledger of consumed recovery nonces and token hashes.
+     * Returns null if an existing ledger was tampered with or failed GCM decryption (fail-closed).
+     */
+    private fun readUsedTokenLedger(prefs: Preferences): UsedTokenLedger? {
+        val encrypted = prefs[KEY_USED_RECOVERY_LEDGER] ?: return UsedTokenLedger()
+        val jsonText = runCatching { cryptoManager.decrypt(encrypted) }.getOrNull() ?: return null
+        return runCatching {
+            val root = JSONObject(jsonText)
+            val noncesArray = root.optJSONArray("nonces") ?: JSONArray()
+            val hashesArray = root.optJSONArray("hashes") ?: JSONArray()
+            val nonces = LinkedHashSet<String>(noncesArray.length())
+            for (i in 0 until noncesArray.length()) {
+                nonces.add(noncesArray.getString(i))
+            }
+            val hashes = LinkedHashSet<String>(hashesArray.length())
+            for (i in 0 until hashesArray.length()) {
+                hashes.add(hashesArray.getString(i))
+            }
+            UsedTokenLedger(nonces = nonces, hashes = hashes)
+        }.getOrNull()
+    }
+
+    private fun encryptUsedTokenLedger(ledger: UsedTokenLedger): String {
+        val root = JSONObject().apply {
+            put("nonces", JSONArray(ledger.nonces.toList()))
+            put("hashes", JSONArray(ledger.hashes.toList()))
         }
-        true
+        return cryptoManager.encrypt(root.toString())
     }
 
     private fun Preferences.toAppLockConfig(): AppLockConfig {
@@ -321,21 +283,10 @@ class DataStoreAppLockRepository(
             LockScope.valueOf(this[KEY_SCOPE] ?: LockScope.ON_APP_LAUNCH.name)
         }.getOrDefault(LockScope.ON_APP_LAUNCH)
         val biometric = this[KEY_BIOMETRIC] ?: false
-        val recovery = runCatching {
-            RecoveryMethod.valueOf(this[KEY_RECOVERY_METHOD] ?: RecoveryMethod.NONE.name)
-        }.getOrDefault(RecoveryMethod.NONE)
-        val encryptedQuestion = this[KEY_RECOVERY_QUESTION].orEmpty()
-        val decryptedQuestion = if (encryptedQuestion.isNotEmpty()) {
-            runCatching { cryptoManager.decrypt(encryptedQuestion) }.getOrDefault("")
-        } else {
-            ""
-        }
         return AppLockConfig(
             isEnabled = enabled,
             lockScope = scope,
             biometricEnabled = biometric,
-            recoveryMethod = recovery,
-            securityQuestion = decryptedQuestion,
         )
     }
 
@@ -392,19 +343,6 @@ class DataStoreAppLockRepository(
         }
     }
 
-    private fun normalizeAnswer(raw: CharArray): CharArray {
-        return String(raw).trim().lowercase().toCharArray()
-    }
-
-    private fun normalizeRecoveryCode(raw: CharArray): CharArray {
-        return String(raw)
-            .trim()
-            .uppercase()
-            .replace("-", "")
-            .replace(" ", "")
-            .toCharArray()
-    }
-
     companion object {
         const val MIN_PASSWORD_LENGTH = 4
         private const val KDF_SHA256 = "PBKDF2WithHmacSHA256"
@@ -415,16 +353,12 @@ class DataStoreAppLockRepository(
         private const val SALT_LENGTH_BYTES = 16
         private const val HASH_LENGTH_BITS = 256
         private const val HASH_LENGTH_BYTES = HASH_LENGTH_BITS / 8
-        private const val RECOVERY_CODE_LENGTH = 16
-        private val RECOVERY_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789".toCharArray()
         private val secureRandom = SecureRandom()
 
         private val KEY_ENABLED = booleanPreferencesKey("lock_enabled")
         private val KEY_SCOPE = stringPreferencesKey("lock_scope")
         private val KEY_BIOMETRIC = booleanPreferencesKey("lock_biometric")
         private val KEY_PASSWORD_HASH = stringPreferencesKey("lock_password_hash")
-        private val KEY_RECOVERY_METHOD = stringPreferencesKey("lock_recovery_method")
-        private val KEY_RECOVERY_QUESTION = stringPreferencesKey("lock_recovery_question")
-        private val KEY_RECOVERY_HASH = stringPreferencesKey("lock_recovery_hash")
+        private val KEY_USED_RECOVERY_LEDGER = stringPreferencesKey("lock_used_recovery_ledger")
     }
 }

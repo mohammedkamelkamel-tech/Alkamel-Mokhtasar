@@ -19,3 +19,7 @@ debug.keystore
 *.jks
 *.keystore
 .android-preview/
+tools/*.pem
+tools/owner_private_key*
+tools/issued_tokens_log.json
+

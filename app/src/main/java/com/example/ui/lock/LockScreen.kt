@@ -73,7 +73,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.R
 import com.example.security.BiometricAuthHelper
 import com.example.security.BiometricAuthHelper.findFragmentActivity
-import com.example.security.RecoveryMethod
 import com.example.ui.theme.MediumPurpleButton
 
 @Composable
@@ -391,26 +390,24 @@ fun LockScreen(
                     }
                 }
 
-                if (uiState.config.recoveryMethod != RecoveryMethod.NONE) {
-                    TextButton(
-                        onClick = { showRecoveryDialog = true },
-                        modifier = Modifier
-                            .heightIn(min = 48.dp)
-                            .testTag("lock_forgot_password_button"),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.Key,
-                            contentDescription = null,
-                            tint = colorScheme.primary,
-                            modifier = Modifier.size(18.dp),
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            text = stringResource(R.string.lock_forgot_password),
-                            style = MaterialTheme.typography.labelLarge,
-                            color = colorScheme.primary,
-                        )
-                    }
+                TextButton(
+                    onClick = { showRecoveryDialog = true },
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .testTag("lock_forgot_password_button"),
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Key,
+                        contentDescription = null,
+                        tint = colorScheme.primary,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = stringResource(R.string.lock_forgot_password),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = colorScheme.primary,
+                    )
                 }
 
                 if (onCancel != null) {
@@ -433,11 +430,11 @@ fun LockScreen(
 
     if (showRecoveryDialog) {
         OfflineRecoveryDialog(
-            config = uiState.config,
-            onVerifySecret = viewModel::verifyRecoverySecret,
-            onResetPassword = { secret, newPassword ->
-                viewModel.resetPasswordViaRecovery(
-                    recoverySecret = secret,
+            deviceId = uiState.deviceId,
+            onVerifyToken = viewModel::verifyOneTimeRecoveryToken,
+            onResetPassword = { token, newPassword ->
+                viewModel.resetPasswordViaOneTimeToken(
+                    token = token,
                     newPassword = newPassword,
                     unlockAppSession = !isCredentialsGate,
                 )
